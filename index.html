@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極簡打字練習 | Minimalist Typing</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #888;
+            --accent-green: #2ecc71;
+            --accent-red: #e74c3c;
+            --input-border: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            background: var(--container-bg);
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 2rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .stat-item {
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            color: var(--accent-green);
+            font-size: 1.8rem;
+            display: block;
+        }
+
+        #quote-display {
+            font-size: 2rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            min-height: 100px;
+            word-wrap: break-word;
+            padding: 10px;
+            border-bottom: 1px solid var(--input-border);
+        }
+
+        #typing-input {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.5rem;
+            background: #252525;
+            border: 2px solid var(--input-border);
+            border-radius: 10px;
+            color: white;
+            outline: none;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        /* 動態背景顏色 */
+        .bg-correct { background-color: rgba(46, 204, 113, 0.2) !important; border-color: var(--accent-green) !important; }
+        .bg-incorrect { background-color: rgba(231, 76, 60, 0.2) !important; border-color: var(--accent-red) !important; }
+
+        .btn-next {
+            margin-top: 2rem;
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.3s;
+        }
+
+        .btn-next:hover {
+            background: var(--text-main);
+            color: var(--bg-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="stats-bar">
+        <div class="stat-item">WPM <span id="wpm" class="stat-value">0</span></div>
+        <div class="stat-item">正確率 <span id="accuracy" class="stat-value">100%</span></div>
+    </div>
+
+    <div id="quote-display">載入中...</div>
+
+    <input type="text" id="typing-input" placeholder="開始打字..." autofocus autocomplete="off">
+    
+    <button class="btn-next" onclick="renderNewQuote()">換一題 (Esc)</button>
+</div>
+
+<script>
+    const quotes = [
+        "The quick brown fox jumps over the lazy dog.",
+        "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+        "Stay hungry, stay foolish.",
+        "行動是治癒恐懼的良藥，而猶豫、拖延將不斷滋養恐懼。",
+        "誠實是最好的策略。",
+        "Believe you can and you're halfway there.",
+        "機會是留給準備好的人。",
+        "Life is what happens when you're busy making other plans.",
+        "知識就是力量，實踐才是真理。",
+        "Innovation distinguishes between a leader and a follower."
+    ];
+
+    const quoteDisplayElement = document.getElementById('quote-display');
+    const typingInputElement = document.getElementById('typing-input');
+    const wpmElement = document.getElementById('wpm');
+    const accuracyElement = document.getElementById('accuracy');
+
+    let startTime;
+    let totalEntries = 0;
+    let errors = 0;
+
+    // 隨機選取句子
+    function getRandomQuote() {
+        return quotes[Math.floor(Math.random() * quotes.length)];
+    }
+
+    // 初始化/更換句子
+    function renderNewQuote() {
+        const quote = getRandomQuote();
+        quoteDisplayElement.innerText = quote;
+        typingInputElement.value = '';
+        typingInputElement.className = '';
+        startTime = null;
+        totalEntries = 0;
+        errors = 0;
+        wpmElement.innerText = 0;
+        accuracyElement.innerText = '100%';
+    }
+
+    // 監聽輸入
+    typingInputElement.addEventListener('input', () => {
+        const arrayQuote = quoteDisplayElement.innerText.split('');
+        const arrayValue = typingInputElement.value.split('');
+        
+        // 開始計時
+        if (!startTime) startTime = new Date();
+
+        let isCorrect = true;
+        errors = 0;
+
+        // 檢查正確性並計算錯誤
+        arrayValue.forEach((character, index) => {
+            if (character !== arrayQuote[index]) {
+                isCorrect = false;
+                errors++;
+            }
+        });
+
+        // 視覺反饋
+        if (typingInputElement.value.length === 0) {
+            typingInputElement.className = '';
+        } else if (isCorrect) {
+            typingInputElement.className = 'bg-correct';
+        } else {
+            typingInputElement.className = 'bg-incorrect';
+        }
+
+        // 計算數據
+        updateStats(arrayValue.length);
+
+        // 如果全部打完且正確，自動換題
+        if (isCorrect && arrayValue.length === arrayQuote.length) {
+            setTimeout(renderNewQuote, 500);
+        }
+    });
+
+    function updateStats(inputLength) {
+        if (!startTime) return;
+        
+        const timeElapsed = (new Date() - startTime) / 60000; // 分鐘
+        
+        // WPM 計算方式：(總字數 / 5) / 分鐘
+        // 註：中文通常以字數計，此處簡化處理
+        const wpm = Math.round((inputLength / 5) / timeElapsed) || 0;
+        wpmElement.innerText = wpm;
+
+        // 正確率
+        const accuracy = inputLength > 0 
+            ? Math.max(0, Math.round(((inputLength - errors) / inputLength) * 100)) 
+            : 100;
+        accuracyElement.innerText = accuracy + '%';
+    }
+
+    // 快捷鍵 Esc 換題
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') renderNewQuote();
+    });
+
+    renderNewQuote();
+</script>
+
+</body>
+</html>
